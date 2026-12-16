@@ -15,7 +15,7 @@
 
 ## Status
 
-**ScaleLauncher 3.3.0** is the current source version and is being prepared for stable publication. The most recently published stable version remains **1.7.0** until the new release tag is published.
+The current source version is **ScaleLauncher 3.3.0**. Published stable versions and downloads are available through [GitHub Releases](https://github.com/1260er/ScaleLauncher/releases).
 
 Version 3.3.0 improves recovery from stale Bluetooth connections, adds passive connection diagnostics, strengthens BLE permission handling and peer transport cleanup, and supports **openScale Provider API 3 and 4**. Provider API 2 remains unsupported.
 

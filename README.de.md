@@ -15,7 +15,7 @@
 
 ## Status
 
-**ScaleLauncher 3.3.0** ist der aktuelle Quellcode-Stand und wird für die stabile Veröffentlichung vorbereitet. Bis zur Veröffentlichung des neuen Release-Tags bleibt **1.7.0** die zuletzt veröffentlichte stabile Version.
+Der aktuelle Quellcode entspricht **ScaleLauncher 3.3.0**. Veröffentlichte stabile Versionen und Downloads sind unter [GitHub Releases](https://github.com/1260er/ScaleLauncher/releases) verfügbar.
 
 Version 3.3.0 verbessert die Wiederherstellung veralteter Bluetooth-Verbindungen, ergänzt eine passive Verbindungsdiagnose, stärkt die BLE-Berechtigungsprüfung und das Aufräumen des Peer-Transports und unterstützt **openScale Provider API 3 und 4**. Provider API 2 bleibt ausgeschlossen.
 
