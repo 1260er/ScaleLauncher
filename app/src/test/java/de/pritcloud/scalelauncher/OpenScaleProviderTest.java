@@ -28,24 +28,20 @@ public final class OpenScaleProviderTest {
     }
 
     @Test
-    public void providerApi3OnlyIsAccepted() {
-        assertFalse(
-                new OpenScaleProvider.Meta(
-                        2,
-                        1)
-                        .supportsRequiredApi());
+    public void providerApi3And4AreAccepted() {
+        assertFalse(new OpenScaleProvider.Meta(2, 1).supportsRequiredApi());
+        assertTrue(new OpenScaleProvider.Meta(3, 1).supportsRequiredApi());
+        assertTrue(new OpenScaleProvider.Meta(4, 1).supportsRequiredApi());
+        assertFalse(new OpenScaleProvider.Meta(5, 1).supportsRequiredApi());
+    }
 
-        assertTrue(
-                new OpenScaleProvider.Meta(
-                        3,
-                        1)
-                        .supportsRequiredApi());
-
-        assertFalse(
-                new OpenScaleProvider.Meta(
-                        4,
-                        1)
-                        .supportsRequiredApi());
+    @Test
+    public void sourceServiceIsOnlyAddedForApi4() {
+        assertNull(OpenScaleProvider.sourceServiceForApiVersion(2));
+        assertNull(OpenScaleProvider.sourceServiceForApiVersion(3));
+        assertEquals("scalelauncher",
+                OpenScaleProvider.sourceServiceForApiVersion(4));
+        assertNull(OpenScaleProvider.sourceServiceForApiVersion(5));
     }
 
     @Test

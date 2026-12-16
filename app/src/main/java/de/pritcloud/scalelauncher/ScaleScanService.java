@@ -2936,8 +2936,7 @@ public final class ScaleScanService extends Service {
         if (bluetoothEnabled) {
             setMonitorText(
                     getString(
-                            R.string.service_gatt_reconnecting,
-                            delayMs / 1000L));
+                            R.string.service_gatt_reconnecting));
             ServiceState.running(
                     this,
                     monitorText,

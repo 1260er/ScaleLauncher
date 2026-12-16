@@ -222,6 +222,13 @@ final class PeerMeasurementTransport {
         lastMatchedPresenceElapsedMs = 0L;
 
         try {
+            if (context.checkSelfPermission(Manifest.permission.BLUETOOTH_CONNECT)
+                    != PackageManager.PERMISSION_GRANTED) {
+                transportActive = false;
+                reportError("Bluetooth-Verbinden-Berechtigung fehlt");
+                return;
+            }
+
             server =
                     manager.openGattServer(
                             context,
@@ -316,12 +323,12 @@ final class PeerMeasurementTransport {
                 context,
                 "Peer-Diagnose: Advertising-Neustart wegen Collector-Status");
 
-        try {
-            advertiser.stopAdvertising(
-                    advertiseCallback);
-        } catch (RuntimeException ignored) {
+        if (!stopAdvertisingIfPossible()) {
+            advertisingUpdatePending = true;
+            return;
         }
 
+        advertisingUpdatePending = false;
         advertisingActive =
                 false;
         advertisingStartedElapsedMs =
@@ -448,6 +455,12 @@ final class PeerMeasurementTransport {
                             .setScanMode(
                                     ScanSettings.SCAN_MODE_LOW_LATENCY)
                             .build();
+
+            if (context.checkSelfPermission(Manifest.permission.BLUETOOTH_SCAN)
+                    != PackageManager.PERMISSION_GRANTED) {
+                failSend("BLE-Peer-Scan-Berechtigung fehlt");
+                return false;
+            }
 
             stopPresenceScan();
 
@@ -600,22 +613,15 @@ final class PeerMeasurementTransport {
         stopPresenceScan();
         stopSendScan();
 
-        if (advertiser != null) {
-            try {
-                advertiser.stopAdvertising(
-                        advertiseCallback);
-            } catch (RuntimeException ignored) {
-            }
-
-            advertisingActive =
-                    false;
-            advertisingStartedElapsedMs =
-                    0L;
+        if (advertiser != null && stopAdvertisingIfPossible()) {
+            advertisingActive = false;
+            advertisingStartedElapsedMs = 0L;
         }
 
         if (sendGatt != null) {
             try {
                 sendGatt.close();
+            } catch (SecurityException ignored) {
             } catch (RuntimeException ignored) {
             }
             sendGatt = null;
@@ -624,11 +630,13 @@ final class PeerMeasurementTransport {
         if (server != null) {
             try {
                 server.clearServices();
+            } catch (SecurityException ignored) {
             } catch (RuntimeException ignored) {
             }
 
             try {
                 server.close();
+            } catch (SecurityException ignored) {
             } catch (RuntimeException ignored) {
             }
 
@@ -712,13 +720,19 @@ final class PeerMeasurementTransport {
                                 }
 
                                 if (responseNeeded
-                                        && server != null) {
-                                    server.sendResponse(
-                                            device,
-                                            requestId,
-                                            response,
-                                            offset,
-                                            null);
+                                        && server != null
+                                        && context.checkSelfPermission(Manifest.permission.BLUETOOTH_CONNECT)
+                                            == PackageManager.PERMISSION_GRANTED) {
+                                    try {
+                                        server.sendResponse(
+                                                device,
+                                                requestId,
+                                                response,
+                                                offset,
+                                                null);
+                                    } catch (SecurityException exception) {
+                                        reportError("BLE-Peer-GATT-Antwort: Berechtigung entzogen");
+                                    }
                                 }
                             });
                 }
@@ -776,13 +790,19 @@ final class PeerMeasurementTransport {
 
                                 if (responseNeeded
                                         && server != null
-                                        && device != null) {
-                                    server.sendResponse(
-                                            device,
-                                            requestId,
-                                            response,
-                                            offset,
-                                            null);
+                                        && device != null
+                                        && context.checkSelfPermission(Manifest.permission.BLUETOOTH_CONNECT)
+                                            == PackageManager.PERMISSION_GRANTED) {
+                                    try {
+                                        server.sendResponse(
+                                                device,
+                                                requestId,
+                                                response,
+                                                offset,
+                                                null);
+                                    } catch (SecurityException exception) {
+                                        reportError("BLE-Peer-GATT-Antwort: Berechtigung entzogen");
+                                    }
                                 }
                             });
                 }
@@ -892,11 +912,40 @@ final class PeerMeasurementTransport {
                 }
             };
 
+    private boolean stopAdvertisingIfPossible() {
+        if (advertiser == null) {
+            return false;
+        }
+
+        if (context.checkSelfPermission(Manifest.permission.BLUETOOTH_ADVERTISE)
+                != PackageManager.PERMISSION_GRANTED) {
+            EventLog.debug(context,
+                    "Peer-Diagnose: Advertising-Stopp nicht möglich – Berechtigung fehlt");
+            return false;
+        }
+
+        try {
+            advertiser.stopAdvertising(advertiseCallback);
+            return true;
+        } catch (RuntimeException exception) {
+            EventLog.debug(context,
+                    "Peer-Diagnose: Advertising-Stopp fehlgeschlagen – "
+                            + exception.getClass().getSimpleName());
+            return false;
+        }
+    }
+
     private void startAdvertising() {
         if (!transportActive
                 || advertiser == null
                 || advertisingActive
                 || advertisingStarting) {
+            return;
+        }
+
+        if (context.checkSelfPermission(Manifest.permission.BLUETOOTH_ADVERTISE)
+                != PackageManager.PERMISSION_GRANTED) {
+            reportError("BLE-Peer-Advertising-Berechtigung fehlt");
             return;
         }
 
@@ -1009,18 +1058,11 @@ final class PeerMeasurementTransport {
                                         false;
 
                                 if (!transportActive) {
-                                    try {
-                                        advertiser.stopAdvertising(
-                                                advertiseCallback);
-                                    } catch (RuntimeException ignored) {
-                                    }
-
-                                    advertisingActive =
-                                            false;
-                                    advertisingStartedElapsedMs =
-                                            0L;
-                                    advertisingUpdatePending =
-                                            false;
+                                    boolean stopped = stopAdvertisingIfPossible();
+                                    advertisingActive = !stopped;
+                                    advertisingStartedElapsedMs = stopped
+                                            ? 0L : SystemClock.elapsedRealtime();
+                                    advertisingUpdatePending = false;
                                     return;
                                 }
 
@@ -1036,15 +1078,11 @@ final class PeerMeasurementTransport {
                                         0;
 
                                 if (advertisingUpdatePending) {
-                                    advertisingUpdatePending =
-                                            false;
-
-                                    try {
-                                        advertiser.stopAdvertising(
-                                                advertiseCallback);
-                                    } catch (RuntimeException ignored) {
+                                    if (!stopAdvertisingIfPossible()) {
+                                        return;
                                     }
 
+                                    advertisingUpdatePending = false;
                                     advertisingActive =
                                             false;
                                     advertisingStartedElapsedMs =
@@ -1198,6 +1236,12 @@ final class PeerMeasurementTransport {
                                 diagSendScanMatched++;
                                 diagLastSendRssi = result.getRssi();
 
+                                if (context.checkSelfPermission(Manifest.permission.BLUETOOTH_CONNECT)
+                                        != PackageManager.PERMISSION_GRANTED) {
+                                    failSend("BLE-Peer-Verbindungsberechtigung fehlt");
+                                    return;
+                                }
+
                                 sendConnecting = true;
                                 sendStage = "connecting";
 
@@ -1297,9 +1341,18 @@ final class PeerMeasurementTransport {
                                             "Peer-Transport: Verbindung hergestellt – "
                                                     + sendPeer.label);
 
-                                    if (!gatt.requestMtu(517)) {
-                                        sendStage = "discovering";
-                                        gatt.discoverServices();
+                                    if (context.checkSelfPermission(Manifest.permission.BLUETOOTH_CONNECT)
+                                            != PackageManager.PERMISSION_GRANTED) {
+                                        failSend("BLE-Peer-Verbindungsberechtigung fehlt");
+                                        return;
+                                    }
+                                    try {
+                                        if (!gatt.requestMtu(517)) {
+                                            sendStage = "discovering";
+                                            gatt.discoverServices();
+                                        }
+                                    } catch (SecurityException exception) {
+                                        failSend("BLE-Peer-Verbindungsberechtigung entzogen");
                                     }
                                 } else if (newState
                                         == BluetoothProfile.STATE_DISCONNECTED) {
@@ -1342,7 +1395,16 @@ final class PeerMeasurementTransport {
                                                 + sendMtu
                                                 + " – Dienste werden gesucht");
 
-                                gatt.discoverServices();
+                                if (context.checkSelfPermission(Manifest.permission.BLUETOOTH_CONNECT)
+                                        != PackageManager.PERMISSION_GRANTED) {
+                                    failSend("BLE-Peer-Verbindungsberechtigung fehlt");
+                                    return;
+                                }
+                                try {
+                                    gatt.discoverServices();
+                                } catch (SecurityException exception) {
+                                    failSend("BLE-Peer-Verbindungsberechtigung entzogen");
+                                }
                             });
                 }
 
@@ -1385,37 +1447,47 @@ final class PeerMeasurementTransport {
                                         characteristic.getDescriptor(
                                                 CCCD_UUID);
 
-                                if (cccd == null
-                                        || !gatt.setCharacteristicNotification(
-                                                characteristic,
-                                                true)) {
-                                    failSend(
-                                            "BLE-Peer-Rückkanal konnte nicht aktiviert werden");
+                                if (context.checkSelfPermission(Manifest.permission.BLUETOOTH_CONNECT)
+                                        != PackageManager.PERMISSION_GRANTED) {
+                                    failSend("BLE-Peer-Rückkanal-Berechtigung fehlt");
                                     return;
                                 }
 
-                                sendStage = "subscribing";
+                                try {
+                                    if (cccd == null
+                                            || !gatt.setCharacteristicNotification(
+                                                    characteristic,
+                                                    true)) {
+                                        failSend(
+                                                "BLE-Peer-Rückkanal konnte nicht aktiviert werden");
+                                        return;
+                                    }
 
-                                boolean queued;
+                                    sendStage = "subscribing";
 
-                                if (Build.VERSION.SDK_INT >= 33) {
-                                    queued =
-                                            gatt.writeDescriptor(
-                                                    cccd,
-                                                    BluetoothGattDescriptor.ENABLE_NOTIFICATION_VALUE)
-                                                    == BluetoothStatusCodes.SUCCESS;
-                                } else {
-                                    cccd.setValue(
-                                            BluetoothGattDescriptor.ENABLE_NOTIFICATION_VALUE);
+                                    boolean queued;
 
-                                    queued =
-                                            gatt.writeDescriptor(
-                                                    cccd);
-                                }
+                                    if (Build.VERSION.SDK_INT >= 33) {
+                                        queued =
+                                                gatt.writeDescriptor(
+                                                        cccd,
+                                                        BluetoothGattDescriptor.ENABLE_NOTIFICATION_VALUE)
+                                                        == BluetoothStatusCodes.SUCCESS;
+                                    } else {
+                                        cccd.setValue(
+                                                BluetoothGattDescriptor.ENABLE_NOTIFICATION_VALUE);
 
-                                if (!queued) {
-                                    failSend(
-                                            "BLE-Peer-Rückkanal konnte nicht eingereiht werden");
+                                        queued =
+                                                gatt.writeDescriptor(
+                                                        cccd);
+                                    }
+
+                                    if (!queued) {
+                                        failSend(
+                                                "BLE-Peer-Rückkanal konnte nicht eingereiht werden");
+                                    }
+                                } catch (SecurityException exception) {
+                                    failSend("BLE-Peer-Rückkanal-Berechtigung entzogen");
                                 }
                             });
                 }
@@ -1632,25 +1704,36 @@ final class PeerMeasurementTransport {
                 headerLength,
                 dataLength);
 
+        if (context.checkSelfPermission(Manifest.permission.BLUETOOTH_CONNECT)
+                != PackageManager.PERMISSION_GRANTED) {
+            reportError("BLE-Peer-Rückkanal-Berechtigung fehlt");
+            return false;
+        }
+
         boolean queued;
 
-        if (Build.VERSION.SDK_INT >= 33) {
-            queued =
-                    server.notifyCharacteristicChanged(
-                            state.device,
-                            state.characteristic,
-                            false,
-                            frame)
-                            == BluetoothStatusCodes.SUCCESS;
-        } else {
-            state.characteristic.setValue(
-                    frame);
+        try {
+            if (Build.VERSION.SDK_INT >= 33) {
+                queued =
+                        server.notifyCharacteristicChanged(
+                                state.device,
+                                state.characteristic,
+                                false,
+                                frame)
+                                == BluetoothStatusCodes.SUCCESS;
+            } else {
+                state.characteristic.setValue(
+                        frame);
 
-            queued =
-                    server.notifyCharacteristicChanged(
-                            state.device,
-                            state.characteristic,
-                            false);
+                queued =
+                        server.notifyCharacteristicChanged(
+                                state.device,
+                                state.characteristic,
+                                false);
+            }
+        } catch (SecurityException exception) {
+            reportError("BLE-Peer-Rückkanal-Berechtigung entzogen");
+            return false;
         }
 
         if (queued) {
@@ -1726,25 +1809,36 @@ final class PeerMeasurementTransport {
                 headerLength,
                 dataLength);
 
+        if (context.checkSelfPermission(Manifest.permission.BLUETOOTH_CONNECT)
+                != PackageManager.PERMISSION_GRANTED) {
+            failSend("BLE-Peer-Schreibberechtigung fehlt");
+            return;
+        }
+
         boolean queued;
 
-        if (Build.VERSION.SDK_INT >= 33) {
-            queued =
-                    gatt.writeCharacteristic(
-                            characteristic,
-                            frame,
-                            BluetoothGattCharacteristic.WRITE_TYPE_DEFAULT)
-                            == BluetoothStatusCodes.SUCCESS;
-        } else {
-            characteristic.setWriteType(
-                    BluetoothGattCharacteristic.WRITE_TYPE_DEFAULT);
+        try {
+            if (Build.VERSION.SDK_INT >= 33) {
+                queued =
+                        gatt.writeCharacteristic(
+                                characteristic,
+                                frame,
+                                BluetoothGattCharacteristic.WRITE_TYPE_DEFAULT)
+                                == BluetoothStatusCodes.SUCCESS;
+            } else {
+                characteristic.setWriteType(
+                        BluetoothGattCharacteristic.WRITE_TYPE_DEFAULT);
 
-            characteristic.setValue(
-                    frame);
+                characteristic.setValue(
+                        frame);
 
-            queued =
-                    gatt.writeCharacteristic(
-                            characteristic);
+                queued =
+                        gatt.writeCharacteristic(
+                                characteristic);
+            }
+        } catch (SecurityException exception) {
+            failSend("BLE-Peer-Schreibberechtigung entzogen");
+            return;
         }
 
         if (!queued) {
@@ -2004,6 +2098,7 @@ final class PeerMeasurementTransport {
         if (gatt != null) {
             try {
                 gatt.close();
+            } catch (SecurityException ignored) {
             } catch (RuntimeException ignored) {
             }
         }
@@ -2051,7 +2146,9 @@ final class PeerMeasurementTransport {
                 || adapter == null
                 || !adapter.isEnabled()
                 || scanner == null
-                || !hasBlePermissions()) {
+                || !hasBlePermissions()
+                || context.checkSelfPermission(Manifest.permission.BLUETOOTH_SCAN)
+                    != PackageManager.PERMISSION_GRANTED) {
             return;
         }
 
@@ -2096,10 +2193,13 @@ final class PeerMeasurementTransport {
             return;
         }
 
-        try {
-            scanner.stopScan(
-                    presenceScanCallback);
-        } catch (RuntimeException ignored) {
+        if (context.checkSelfPermission(Manifest.permission.BLUETOOTH_SCAN)
+                == PackageManager.PERMISSION_GRANTED) {
+            try {
+                scanner.stopScan(
+                        presenceScanCallback);
+            } catch (RuntimeException ignored) {
+            }
         }
 
         presenceScanActive =
@@ -2120,10 +2220,13 @@ final class PeerMeasurementTransport {
             return;
         }
 
-        try {
-            scanner.stopScan(
-                    scanCallback);
-        } catch (RuntimeException ignored) {
+        if (context.checkSelfPermission(Manifest.permission.BLUETOOTH_SCAN)
+                == PackageManager.PERMISSION_GRANTED) {
+            try {
+                scanner.stopScan(
+                        scanCallback);
+            } catch (RuntimeException ignored) {
+            }
         }
 
         sendScanActive =
@@ -2342,6 +2445,10 @@ final class PeerMeasurementTransport {
                 "Peer-Diagnose: "
                         + reason);
 
+        if (advertiser != null && !stopAdvertisingIfPossible()) {
+            return false;
+        }
+
         stopPresenceScan();
 
         handler.removeCallbacks(
@@ -2350,14 +2457,6 @@ final class PeerMeasurementTransport {
                 false;
         advertisingRetryAttempt =
                 0;
-
-        if (advertiser != null) {
-            try {
-                advertiser.stopAdvertising(
-                        advertiseCallback);
-            } catch (RuntimeException ignored) {
-            }
-        }
 
         advertisingActive =
                 false;
@@ -2402,6 +2501,28 @@ final class PeerMeasurementTransport {
             return;
         }
 
+        if (advertisingUpdatePending && advertisingActive) {
+            if (sendPeer != null
+                    || !serverReceiveStates.isEmpty()
+                    || !replyStates.isEmpty()) {
+                return;
+            }
+
+            if (!stopAdvertisingIfPossible()) {
+                return;
+            }
+
+            advertisingUpdatePending = false;
+            advertisingActive = false;
+            advertisingStartedElapsedMs = 0L;
+            handler.removeCallbacks(advertisingRetryTask);
+            advertisingRetryScheduled = false;
+            advertisingRetryAttempt = 0;
+
+            startAdvertising();
+            return;
+        }
+
         if (!advertisingActive) {
             scheduleAdvertisingRetry();
             return;
@@ -2434,10 +2555,8 @@ final class PeerMeasurementTransport {
         advertisingRetryAttempt =
                 0;
 
-        try {
-            advertiser.stopAdvertising(
-                    advertiseCallback);
-        } catch (RuntimeException ignored) {
+        if (!stopAdvertisingIfPossible()) {
+            return;
         }
 
         advertisingActive =

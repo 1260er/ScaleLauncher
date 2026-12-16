@@ -27,7 +27,9 @@ public final class OpenScaleProvider {
             "com.health.openscale.beta.provider",
             "com.health.openscale.debug.provider"
     };
-    private static final int REQUIRED_API_VERSION = 3;
+    private static final int MIN_SUPPORTED_API_VERSION = 3;
+    private static final int MAX_SUPPORTED_API_VERSION = 4;
+    private static final String SOURCE_SERVICE = "scalelauncher";
     private static final String WEIGHT_IDENTITY = "builtin.weight";
 
     /*
@@ -82,8 +84,13 @@ public final class OpenScaleProvider {
         }
 
         public boolean supportsRequiredApi() {
-            return apiVersion == REQUIRED_API_VERSION;
+            return apiVersion >= MIN_SUPPORTED_API_VERSION
+                    && apiVersion <= MAX_SUPPORTED_API_VERSION;
         }
+    }
+
+    static String sourceServiceForApiVersion(int apiVersion) {
+        return apiVersion == 4 ? SOURCE_SERVICE : null;
     }
 
     public static final class InsertResult {
@@ -408,7 +415,7 @@ public final class OpenScaleProvider {
     }
 
     /**
-     * Provider API 3 receives the complete measurement including identity-based values_json.
+     * Provider API 3 and 4 receive identity-based values_json. API 4 also supports a source service.
      * Because openScale returns null even after a successful insert, the inserted timestamp
      * is queried afterwards and used as the actual success check.
      */
@@ -429,6 +436,11 @@ public final class OpenScaleProvider {
         values.put(
                 "values_json",
                 buildValuesJson(context, measurement, composition));
+
+        String sourceService = sourceServiceForApiVersion(apiVersion);
+        if (sourceService != null) {
+            values.put("source", sourceService);
+        }
 
         Uri uri = Uri.parse("content://" + authority + "/measurements/" + userId);
         ContentResolver resolver = context.getContentResolver();

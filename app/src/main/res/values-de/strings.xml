@@ -514,4 +514,8 @@ Diese Aktion sollte nur verwendet werden, wenn der Eintrag feststeckt und nicht 
     <string name="emergency_cleanup_confirm">Messung verwerfen</string>
     <string name="log_pending_discard_resolved_ignored">Notfallbereinigung für bereits zugeordnete Messung %1$.1f kg ignoriert</string>
     <string name="log_peer_orphan_repair_failed">Peer-Reparatur vorübergehend fehlgeschlagen: %1$s</string>
+    <string name="peer_item_info_lines">%1$s\n%2$s</string>
+    <string name="emergency_cleanup_item_lines">%1$s\n%2$s\n%3$s</string>
+    <string name="pending_status_lines">%1$s\n%2$s</string>
+    <string name="reliability_requirements_lines">%1$s\n%2$s\n%3$s</string>
 </resources>

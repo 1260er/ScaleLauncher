@@ -37,7 +37,7 @@ It can:
 - recognize users by reference weight and tolerance
 - keep ambiguous or unmatched measurements pending for a human decision
 - calculate body-composition values locally on the owning phone
-- store complete measurements through openScale Provider API 3
+- store complete measurements through openScale Provider API 3 or 4
 - optionally write selected values to Health Connect
 - securely connect multiple ScaleLauncher phones in one household
 - route measurements to the correct owner phone even when another phone is the collector
@@ -77,7 +77,7 @@ The **collector** is simply the phone that currently holds the S400 connection. 
 |---|---|
 | Xiaomi Body Composition Scale S400 | Practically tested with `yunmai.scales.ms104`. |
 | Android 12 or newer | `minSdk 31` |
-| openScale | Provider API 3 required |
+| openScale | Provider API 3 or 4 required |
 | S400 MAC address | Format `AA:BB:CC:DD:EE:FF` |
 | S400 login token | Exactly 24 hexadecimal characters |
 | Bluetooth | Required |
@@ -154,7 +154,7 @@ https://github.com/1260er/ScaleLauncher
 
 ## openScale integration
 
-ScaleLauncher owns the Bluetooth connection to the S400. openScale is used as the local measurement database through **Provider API 3**. ScaleLauncher 1.6.0 accepts Provider API 3 only; Provider API 2 is deliberately rejected.
+ScaleLauncher owns the Bluetooth connection to the S400. openScale is used as the local measurement database through **Provider API 3 or 4**. ScaleLauncher 3.3.0 supports Provider API 3 and 4; Provider API 2 remains deliberately unsupported.
 
 Therefore:
 
@@ -326,7 +326,7 @@ Check:
 
 - openScale is installed
 - ScaleLauncher has provider access
-- Provider API 3 is available
+- Provider API 3 or 4 is available
 - the destination user exists on that owner phone
 - the local ScaleLauncher user profile is complete
 
