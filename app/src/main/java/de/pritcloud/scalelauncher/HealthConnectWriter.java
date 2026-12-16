@@ -18,7 +18,10 @@ import android.health.connect.datatypes.units.Length;
 import android.health.connect.datatypes.units.Mass;
 import android.health.connect.datatypes.units.Percentage;
 import android.health.connect.datatypes.units.Power;
+import android.os.Build;
 import android.os.OutcomeReceiver;
+
+import androidx.annotation.RequiresApi;
 
 import java.time.Instant;
 import java.time.ZoneId;
@@ -154,6 +157,7 @@ final class HealthConnectWriter {
         return count;
     }
 
+    @RequiresApi(Build.VERSION_CODES.UPSIDE_DOWN_CAKE)
     private static BuiltRecords buildRecords(Context context,
                                               long timestampMs,
                                               String scaleMac,
@@ -247,6 +251,7 @@ final class HealthConnectWriter {
         return built;
     }
 
+    @RequiresApi(Build.VERSION_CODES.UPSIDE_DOWN_CAKE)
     private static Metadata metadata(String clientRecordId, Device scale) {
         return new Metadata.Builder()
                 .setClientRecordId(clientRecordId)
@@ -256,6 +261,7 @@ final class HealthConnectWriter {
                 .build();
     }
 
+    @RequiresApi(Build.VERSION_CODES.UPSIDE_DOWN_CAKE)
     private static Mass kilograms(double value) {
         return Mass.fromGrams(value * 1_000.0d);
     }

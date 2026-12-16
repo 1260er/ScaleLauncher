@@ -11,15 +11,15 @@
 
 > **Kurz erklärt:** ScaleLauncher verbindet sich per authentifiziertem BLE-GATT mit der Xiaomi S400 und empfängt vollständige Messungen. In einem Haushalt mit mehreren ScaleLauncher-Handys hält jeweils ein Gerät als **Collector** die Verbindung zur Waage. Gehört die Messung einem Benutzer auf einem anderen Handy, wird sie verschlüsselt an dessen **Besitzer-Handy** weitergeleitet. Dort werden die Körperwerte berechnet und in openScale sowie optional in Health Connect gespeichert.
 
-> **Stand dieser Dokumentation: 2. Oktober 2026**
+> **Stand dieser Dokumentation: 16. Dezember 2026**
 
 ## Status
 
-**ScaleLauncher 1.7.0** ist der aktuelle veröffentlichte stabile Stand.
+Der aktuelle Quellcode entspricht **ScaleLauncher 3.3.0**. Veröffentlichte stabile Versionen und Downloads sind unter [GitHub Releases](https://github.com/1260er/ScaleLauncher/releases) verfügbar.
 
-Version 1.7.0 wurde technisch geprüft und am 30. September 2026 praktisch abgenommen. Der stabile Release ist als Tag `v1.7.0` veröffentlicht.
+Version 3.3.0 verbessert die Wiederherstellung veralteter Bluetooth-Verbindungen, ergänzt eine passive Verbindungsdiagnose, stärkt die BLE-Berechtigungsprüfung und das Aufräumen des Peer-Transports und unterstützt **openScale Provider API 3 und 4**. Provider API 2 bleibt ausgeschlossen.
 
-Für 1.7.0 wurden insbesondere die Wiederherstellung der Peer-Sichtbarkeit und des Peer-Transports weiter abgesichert. Zusätzlich enthält die Version das neue adaptive und monochrome Launcher-Icon und verwendet Englisch als Android-Standardsprache bei weiterhin vorhandener deutscher Übersetzung. Die openScale-Anbindung verwendet verbindlich **Provider API 3**.
+Die Versionshistorie steht in [CHANGELOG.md](CHANGELOG.md) und [CHANGELOG.en.md](CHANGELOG.en.md).
 
 Die Überwachungsbenachrichtigung zeigt zusätzlich den aktuellen Status der Collector- und Waagenerreichbarkeit.
 
@@ -37,7 +37,7 @@ Die App kann:
 - Benutzer anhand von Referenzgewicht und Toleranz erkennen
 - mehrdeutige oder unpassende Messungen für eine manuelle Entscheidung offenhalten
 - Körperanalysewerte lokal auf dem Besitzer-Handy berechnen
-- vollständige Messungen über openScale Provider API 3 speichern
+- vollständige Messungen über openScale Provider API 3 oder 4 speichern
 - ausgewählte Werte optional an Health Connect übergeben
 - mehrere ScaleLauncher-Handys eines Haushalts sicher miteinander verbinden
 - Messungen an das richtige Besitzer-Handy weiterleiten, auch wenn ein anderes Handy gerade Collector ist
@@ -77,7 +77,7 @@ Der **Collector** ist einfach das Handy, das aktuell die Verbindung zur S400 hä
 |---|---|
 | Xiaomi Body Composition Scale S400 | Praktisch getestet mit `yunmai.scales.ms104`. |
 | Android 12 oder neuer | `minSdk 31` |
-| openScale | Provider API 3 erforderlich |
+| openScale | Provider API 3 oder 4 erforderlich |
 | S400 MAC-Adresse | Format `AA:BB:CC:DD:EE:FF` |
 | S400 Login-Token | Genau 24 hexadezimale Zeichen |
 | Bluetooth | Erforderlich |
@@ -326,7 +326,7 @@ Prüfen:
 
 - openScale installiert
 - Provider-Zugriff erteilt
-- Provider API 3 verfügbar
+- Provider API 3 oder 4 verfügbar
 - Zielbenutzer auf dem Besitzer-Handy vorhanden
 - lokales ScaleLauncher-Benutzerprofil vollständig
 
@@ -361,6 +361,8 @@ Dieser Eintrag bleibt als historische praktisch getestete Basis erhalten.
 
 **ScaleLauncher 1.7.0 wurde praktisch final abgenommen.** Der abgenommene App-Code wurde am 30. September 2026 mit `dev-318` auf Commit `81aa450` getestet. Der stabile Tag `v1.7.0` zeigt auf Release-Commit `6a1c423`, der ausschließlich die Dokumentation änderte. Die vollständige Abnahme von 1.6.0 bleibt die Regressionsbasis. Siehe [TESTPLAN.md](TESTPLAN.md).
 
+**Prüfung von 3.3.0:** Dev-324 auf Commit `e00ce5c` bestand Unit-Tests, den GitHub-Build und die APK-Signaturprüfung. Eine Messung wurde am 16. Dezember 2026 erfolgreich von der S400 an openScale und Health Connect übertragen.
+
 ## Projekt bauen
 
 Voraussetzungen:
@@ -392,7 +394,7 @@ Der Release-Quellbuild benötigt keinen privaten ScaleLauncher-Signierschlüssel
 
 Der offizielle GitHub-Workflow für stabile Releases verlangt die privaten, dauerhaft verwendeten Release-Signierdaten, bevor eine signierte APK erzeugt werden kann.
 
-Aktuelle Android-Konfiguration des veröffentlichten Releases 1.7.0:
+Android-Konfiguration von Version 3.3.0:
 
 ```text
 minSdk 31
@@ -401,8 +403,8 @@ compileSdk 35
 Java source 17
 Java target 17
 Build-JDK 21
-versionCode 9
-versionName 1.7.0
+versionCode 10
+versionName 3.3.0
 ```
 
 ## Lizenz

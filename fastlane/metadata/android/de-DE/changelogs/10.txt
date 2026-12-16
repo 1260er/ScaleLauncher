@@ -1,0 +1,1 @@
+openScale Provider API 4 ergänzt, API 3 weiterhin unterstützt. Bluetooth-Wiederherstellung der S400, Peer-Transport und Berechtigungsprüfung verbessert. Passive Bluetooth-Diagnostik ergänzt, GATT-Aufräumen und Kopplung abgesichert sowie App-Daten von Android-Backups ausgeschlossen.

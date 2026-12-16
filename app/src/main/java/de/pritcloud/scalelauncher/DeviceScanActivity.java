@@ -55,7 +55,7 @@ public class DeviceScanActivity extends Activity {
             ScanResult result = results.values().toArray(new ScanResult[0])[position];
             Intent data = new Intent();
             data.putExtra("mac", result.getDevice().getAddress());
-            String name = result.getDevice().getName();
+            String name = readDeviceNameIfPermitted(result);
             data.putExtra("name", name == null ? getString(R.string.scan_unknown_device) : name);
             setResult(RESULT_OK, data);
             finish();
@@ -88,7 +88,7 @@ public class DeviceScanActivity extends Activity {
     private void rebuildList() {
         adapter.clear();
         for (ScanResult result : results.values()) {
-            String name = result.getDevice().getName();
+            String name = readDeviceNameIfPermitted(result);
             if (name == null || name.trim().isEmpty()) name = getString(R.string.scan_unknown_device);
             adapter.add(getString(
                     R.string.scan_device_row,
@@ -97,6 +97,19 @@ public class DeviceScanActivity extends Activity {
                     result.getRssi()));
         }
         adapter.notifyDataSetChanged();
+    }
+
+    private String readDeviceNameIfPermitted(ScanResult result) {
+        if (checkSelfPermission(Manifest.permission.BLUETOOTH_CONNECT)
+                != PackageManager.PERMISSION_GRANTED) {
+            return null;
+        }
+        try {
+            return result.getDevice().getName();
+        } catch (SecurityException ignored) {
+            // Permission may have been revoked after the check.
+            return null;
+        }
     }
 
     private void finishScan() {

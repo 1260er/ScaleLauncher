@@ -1,5 +1,16 @@
 # Änderungsprotokoll
 
+## 3.3.0
+
+- Unterstützung für openScale Provider API 4 ergänzt; Provider API 3 bleibt kompatibel, Provider API 2 weiterhin ausgeschlossen
+- Wiederherstellung veralteter und festgefahrener S400-GATT-Verbindungen verbessert
+- passive Bluetooth-Diagnostik zur Untersuchung von Verbindungsproblemen ergänzt
+- Peer-Transport bei wiederholten Bluetooth-Fehlern und beim Neustart von Advertising robuster gestaltet
+- Bluetooth-Berechtigungsprüfungen, GATT-Aufräumen und Peer-Kopplung gegen Berechtigungsänderungen abgesichert
+- Android-Backup und Geräteübertragung von ScaleLauncher-App-Daten ausgeschlossen
+- Status- und Oberflächentexte korrigiert sowie kritische Android-Lint-Fehler bereinigt
+- erfolgreiche Prüfung durch Unit-Tests, GitHub-CI, APK-Signaturkontrolle und praktische Übertragung an openScale und Health Connect
+
 ## 1.7.0
 
 - Peer-Sichtbarkeit nach Collector-Verlust und bei veralteten Sichtbarkeitszuständen weiter selbstheilend gemacht

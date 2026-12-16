@@ -235,6 +235,16 @@ public final class PeerPairingActivity extends Activity {
         stopBle();
         clearPendingPairing();
 
+        if (checkSelfPermission(Manifest.permission.BLUETOOTH_SCAN)
+                    != PackageManager.PERMISSION_GRANTED
+                || checkSelfPermission(Manifest.permission.BLUETOOTH_CONNECT)
+                    != PackageManager.PERMISSION_GRANTED
+                || checkSelfPermission(Manifest.permission.BLUETOOTH_ADVERTISE)
+                    != PackageManager.PERMISSION_GRANTED) {
+            fail(getString(R.string.peer_permission_missing));
+            return;
+        }
+
         startButton.setText(
                 R.string.peer_verify_accept);
 
@@ -287,6 +297,12 @@ public final class PeerPairingActivity extends Activity {
     }
 
     private void openGattServer() {
+        if (checkSelfPermission(Manifest.permission.BLUETOOTH_CONNECT)
+                != PackageManager.PERMISSION_GRANTED) {
+            fail(getString(R.string.peer_permission_missing));
+            return;
+        }
+
         try {
             gattServer =
                     manager.openGattServer(
@@ -331,6 +347,12 @@ public final class PeerPairingActivity extends Activity {
     }
 
     private void startAdvertisingAndScanning() {
+        if (checkSelfPermission(Manifest.permission.BLUETOOTH_ADVERTISE)
+                != PackageManager.PERMISSION_GRANTED) {
+            fail(getString(R.string.peer_permission_missing));
+            return;
+        }
+
         if (!pairingActive) return;
 
         AdvertiseSettings settings =
@@ -375,6 +397,12 @@ public final class PeerPairingActivity extends Activity {
     }
 
     private void startScanning() {
+        if (checkSelfPermission(Manifest.permission.BLUETOOTH_SCAN)
+                != PackageManager.PERMISSION_GRANTED) {
+            fail(getString(R.string.peer_permission_missing));
+            return;
+        }
+
         ScanFilter filter =
                 new ScanFilter.Builder()
                         .setServiceUuid(
@@ -398,6 +426,28 @@ public final class PeerPairingActivity extends Activity {
                             R.string.peer_ble_scan_failed,
                             exception.getClass()
                                     .getSimpleName()));
+        }
+    }
+
+    private void sendPairingGattResponse(
+            BluetoothDevice device,
+            int requestId,
+            int statusCode,
+            int offset,
+            byte[] value) {
+        BluetoothGattServer currentServer = gattServer;
+        if (currentServer == null || !pairingActive) {
+            return;
+        }
+        if (checkSelfPermission(Manifest.permission.BLUETOOTH_CONNECT)
+                != PackageManager.PERMISSION_GRANTED) {
+            fail(getString(R.string.peer_permission_missing));
+            return;
+        }
+        try {
+            currentServer.sendResponse(device, requestId, statusCode, offset, value);
+        } catch (SecurityException exception) {
+            fail(getString(R.string.peer_permission_missing));
         }
     }
 
@@ -437,9 +487,15 @@ public final class PeerPairingActivity extends Activity {
                         int requestId,
                         int offset,
                         BluetoothGattCharacteristic characteristic) {
+                    if (checkSelfPermission(Manifest.permission.BLUETOOTH_CONNECT)
+                            != PackageManager.PERMISSION_GRANTED) {
+                        fail(getString(R.string.peer_permission_missing));
+                        return;
+                    }
+
                     if (!HANDSHAKE_UUID.equals(
                             characteristic.getUuid())) {
-                        gattServer.sendResponse(
+                        sendPairingGattResponse(
                                 device,
                                 requestId,
                                 BluetoothGatt.GATT_REQUEST_NOT_SUPPORTED,
@@ -453,7 +509,7 @@ public final class PeerPairingActivity extends Activity {
 
                     if (offset < 0
                             || offset > hello.length) {
-                        gattServer.sendResponse(
+                        sendPairingGattResponse(
                                 device,
                                 requestId,
                                 BluetoothGatt.GATT_INVALID_OFFSET,
@@ -468,7 +524,7 @@ public final class PeerPairingActivity extends Activity {
                                     offset,
                                     hello.length);
 
-                    gattServer.sendResponse(
+                    sendPairingGattResponse(
                             device,
                             requestId,
                             BluetoothGatt.GATT_SUCCESS,
@@ -485,6 +541,12 @@ public final class PeerPairingActivity extends Activity {
                         boolean responseNeeded,
                         int offset,
                         byte[] value) {
+                    if (checkSelfPermission(Manifest.permission.BLUETOOTH_CONNECT)
+                            != PackageManager.PERMISSION_GRANTED) {
+                        fail(getString(R.string.peer_permission_missing));
+                        return;
+                    }
+
                     int response =
                             BluetoothGatt.GATT_SUCCESS;
 
@@ -509,7 +571,7 @@ public final class PeerPairingActivity extends Activity {
                     }
 
                     if (responseNeeded) {
-                        gattServer.sendResponse(
+                        sendPairingGattResponse(
                                 device,
                                 requestId,
                                 response,
@@ -595,6 +657,14 @@ public final class PeerPairingActivity extends Activity {
             return;
         }
 
+        if (checkSelfPermission(Manifest.permission.BLUETOOTH_SCAN)
+                    != PackageManager.PERMISSION_GRANTED
+                || checkSelfPermission(Manifest.permission.BLUETOOTH_CONNECT)
+                    != PackageManager.PERMISSION_GRANTED) {
+            fail(getString(R.string.peer_permission_missing));
+            return;
+        }
+
         clientConnecting = true;
 
         try {
@@ -642,6 +712,12 @@ public final class PeerPairingActivity extends Activity {
                         BluetoothGatt gatt,
                         int gattStatus,
                         int newState) {
+                    if (checkSelfPermission(Manifest.permission.BLUETOOTH_CONNECT)
+                            != PackageManager.PERMISSION_GRANTED) {
+                        fail(getString(R.string.peer_permission_missing));
+                        return;
+                    }
+
                     if (gattStatus
                             != BluetoothGatt.GATT_SUCCESS) {
                         fail(
@@ -658,8 +734,12 @@ public final class PeerPairingActivity extends Activity {
                                 getString(
                                         R.string.peer_pair_connected));
 
-                        if (!gatt.requestMtu(96)) {
-                            gatt.discoverServices();
+                        try {
+                            if (!gatt.requestMtu(96)) {
+                                gatt.discoverServices();
+                            }
+                        } catch (SecurityException exception) {
+                            fail(getString(R.string.peer_permission_missing));
                         }
                     } else if (newState
                             == BluetoothProfile.STATE_DISCONNECTED
@@ -676,13 +756,29 @@ public final class PeerPairingActivity extends Activity {
                         BluetoothGatt gatt,
                         int mtu,
                         int gattStatus) {
-                    gatt.discoverServices();
+                    if (checkSelfPermission(Manifest.permission.BLUETOOTH_CONNECT)
+                            != PackageManager.PERMISSION_GRANTED) {
+                        fail(getString(R.string.peer_permission_missing));
+                        return;
+                    }
+
+                    try {
+                        gatt.discoverServices();
+                    } catch (SecurityException exception) {
+                        fail(getString(R.string.peer_permission_missing));
+                    }
                 }
 
                 @Override
                 public void onServicesDiscovered(
                         BluetoothGatt gatt,
                         int gattStatus) {
+                    if (checkSelfPermission(Manifest.permission.BLUETOOTH_CONNECT)
+                            != PackageManager.PERMISSION_GRANTED) {
+                        fail(getString(R.string.peer_permission_missing));
+                        return;
+                    }
+
                     if (gattStatus
                             != BluetoothGatt.GATT_SUCCESS) {
                         fail(
@@ -702,12 +798,17 @@ public final class PeerPairingActivity extends Activity {
                                     : service.getCharacteristic(
                                             HANDSHAKE_UUID);
 
-                    if (handshake == null
-                            || !gatt.readCharacteristic(
-                                    handshake)) {
-                        fail(
-                                getString(
-                                        R.string.peer_pair_service_missing));
+                    if (handshake == null) {
+                        fail(getString(R.string.peer_pair_service_missing));
+                        return;
+                    }
+
+                    try {
+                        if (!gatt.readCharacteristic(handshake)) {
+                            fail(getString(R.string.peer_pair_service_missing));
+                        }
+                    } catch (SecurityException exception) {
+                        fail(getString(R.string.peer_permission_missing));
                     }
                 }
 
@@ -796,24 +897,35 @@ public final class PeerPairingActivity extends Activity {
     private void writeLocalHello(
             BluetoothGatt gatt,
             BluetoothGattCharacteristic characteristic) {
+        if (checkSelfPermission(Manifest.permission.BLUETOOTH_CONNECT)
+                != PackageManager.PERMISSION_GRANTED) {
+            fail(getString(R.string.peer_permission_missing));
+            return;
+        }
+
         boolean queued;
 
-        if (Build.VERSION.SDK_INT >= 33) {
-            queued =
-                    gatt.writeCharacteristic(
-                            characteristic,
-                            cryptoSession.hello,
-                            BluetoothGattCharacteristic.WRITE_TYPE_DEFAULT)
-                            == BluetoothStatusCodes.SUCCESS;
-        } else {
-            characteristic.setWriteType(
-                    BluetoothGattCharacteristic.WRITE_TYPE_DEFAULT);
-            characteristic.setValue(
-                    cryptoSession.hello);
+        try {
+            if (Build.VERSION.SDK_INT >= 33) {
+                queued =
+                        gatt.writeCharacteristic(
+                                characteristic,
+                                cryptoSession.hello,
+                                BluetoothGattCharacteristic.WRITE_TYPE_DEFAULT)
+                                == BluetoothStatusCodes.SUCCESS;
+            } else {
+                characteristic.setWriteType(
+                        BluetoothGattCharacteristic.WRITE_TYPE_DEFAULT);
+                characteristic.setValue(
+                        cryptoSession.hello);
 
-            queued =
-                    gatt.writeCharacteristic(
-                            characteristic);
+                queued =
+                        gatt.writeCharacteristic(
+                                characteristic);
+            }
+        } catch (SecurityException exception) {
+            fail(getString(R.string.peer_permission_missing));
+            return;
         }
 
         if (!queued) {
@@ -1024,7 +1136,9 @@ public final class PeerPairingActivity extends Activity {
     }
 
     private void stopRadioOnly() {
-        if (scanner != null) {
+        if (scanner != null
+                && checkSelfPermission(Manifest.permission.BLUETOOTH_SCAN)
+                    == PackageManager.PERMISSION_GRANTED) {
             try {
                 scanner.stopScan(
                         scanCallback);
@@ -1032,7 +1146,9 @@ public final class PeerPairingActivity extends Activity {
             }
         }
 
-        if (advertiser != null) {
+        if (advertiser != null
+                && checkSelfPermission(Manifest.permission.BLUETOOTH_ADVERTISE)
+                    == PackageManager.PERMISSION_GRANTED) {
             try {
                 advertiser.stopAdvertising(
                         advertiseCallback);
@@ -1050,20 +1166,30 @@ public final class PeerPairingActivity extends Activity {
         if (clientGatt != null) {
             try {
                 clientGatt.disconnect();
+            } catch (SecurityException ignored) {
             } catch (RuntimeException ignored) {
             }
 
-            clientGatt.close();
+            try {
+                clientGatt.close();
+            } catch (SecurityException ignored) {
+            } catch (RuntimeException ignored) {
+            }
             clientGatt = null;
         }
 
         if (gattServer != null) {
             try {
                 gattServer.clearServices();
+            } catch (SecurityException ignored) {
             } catch (RuntimeException ignored) {
             }
 
-            gattServer.close();
+            try {
+                gattServer.close();
+            } catch (SecurityException ignored) {
+            } catch (RuntimeException ignored) {
+            }
             gattServer = null;
         }
 

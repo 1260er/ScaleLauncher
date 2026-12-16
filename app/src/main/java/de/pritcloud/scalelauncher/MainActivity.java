@@ -135,7 +135,7 @@ public final class MainActivity extends Activity {
         androidx.drawerlayout.widget.DrawerLayout drawerLayout =
                 findViewById(R.id.drawerLayout);
         findViewById(R.id.buttonOpenMenu).setOnClickListener(
-                view -> drawerLayout.openDrawer(android.view.Gravity.END));
+                view -> drawerLayout.openDrawer(androidx.core.view.GravityCompat.END));
 
         View pageHome = findViewById(R.id.pageHome);
         View pageScale = findViewById(R.id.pageScale);
@@ -154,7 +154,7 @@ public final class MainActivity extends Activity {
             pageEmergencyCleanup.setVisibility(View.GONE);
             pageLog.setVisibility(View.GONE);
             pageScale.setVisibility(View.VISIBLE);
-            drawerLayout.closeDrawer(android.view.Gravity.END);
+            drawerLayout.closeDrawer(androidx.core.view.GravityCompat.END);
         });
 
         findViewById(R.id.navPermissions).setOnClickListener(view -> {
@@ -166,7 +166,7 @@ public final class MainActivity extends Activity {
             pageEmergencyCleanup.setVisibility(View.GONE);
             pageLog.setVisibility(View.GONE);
             pagePermissions.setVisibility(View.VISIBLE);
-            drawerLayout.closeDrawer(android.view.Gravity.END);
+            drawerLayout.closeDrawer(androidx.core.view.GravityCompat.END);
         });
 
         findViewById(R.id.navUsers).setOnClickListener(view -> {
@@ -180,7 +180,7 @@ public final class MainActivity extends Activity {
             pageEmergencyCleanup.setVisibility(View.GONE);
             pageLog.setVisibility(View.GONE);
             pageUsers.setVisibility(View.VISIBLE);
-            drawerLayout.closeDrawer(android.view.Gravity.END);
+            drawerLayout.closeDrawer(androidx.core.view.GravityCompat.END);
         });
 
         findViewById(R.id.navHealthConnect).setOnClickListener(view -> {
@@ -193,7 +193,7 @@ public final class MainActivity extends Activity {
             pageEmergencyCleanup.setVisibility(View.GONE);
             pageHealthConnect.setVisibility(View.VISIBLE);
             refreshHealthConnectStatus();
-            drawerLayout.closeDrawer(android.view.Gravity.END);
+            drawerLayout.closeDrawer(androidx.core.view.GravityCompat.END);
         });
 
         findViewById(R.id.navEmergencyCleanup).setOnClickListener(view -> {
@@ -206,7 +206,7 @@ public final class MainActivity extends Activity {
             pageLog.setVisibility(View.GONE);
             pageEmergencyCleanup.setVisibility(View.VISIBLE);
             refreshEmergencyCleanup();
-            drawerLayout.closeDrawer(android.view.Gravity.END);
+            drawerLayout.closeDrawer(androidx.core.view.GravityCompat.END);
         });
 
         findViewById(R.id.navLog).setOnClickListener(view -> {
@@ -227,16 +227,16 @@ public final class MainActivity extends Activity {
                             + LOG_NAVIGATION_REFRESH_PAUSE_MS;
 
             drawerLayout.closeDrawer(
-                    android.view.Gravity.END);
+                    androidx.core.view.GravityCompat.END);
         });
 
         findViewById(R.id.navHelp).setOnClickListener(view -> {
-            drawerLayout.closeDrawer(android.view.Gravity.END);
+            drawerLayout.closeDrawer(androidx.core.view.GravityCompat.END);
             openExternalLink(R.string.help_url, R.string.help_link_error);
         });
 
         findViewById(R.id.navSupport).setOnClickListener(view -> {
-            drawerLayout.closeDrawer(android.view.Gravity.END);
+            drawerLayout.closeDrawer(androidx.core.view.GravityCompat.END);
             openExternalLink(R.string.support_url, R.string.support_link_error);
         });
 
@@ -793,9 +793,10 @@ public final class MainActivity extends Activity {
                     row.findViewById(R.id.peerDelete);
 
             info.setText(
-                    peer.label
-                            + (char) 10
-                            + inlineAssignedUsersText(peer.deviceId));
+                    getString(
+                            R.string.peer_item_info_lines,
+                            peer.label,
+                            inlineAssignedUsersText(peer.deviceId)));
 
             deleteButton.setOnClickListener(
                     view -> confirmRemoveInlinePeer(peer));
@@ -1717,16 +1718,13 @@ public final class MainActivity extends Activity {
 
             info.setText(
                     getString(
-                            R.string.emergency_cleanup_item_title)
-                            + (char) 10
-                            + getString(
+                            R.string.emergency_cleanup_item_lines,
+                            getString(R.string.emergency_cleanup_item_title),
+                            getString(
                                     R.string.emergency_cleanup_item_details,
                                     item.weightKg,
-                                    relativeTime(
-                                            now - item.timestampMs))
-                            + (char) 10
-                            + getString(
-                                    R.string.emergency_cleanup_item_waiting));
+                                    relativeTime(now - item.timestampMs)),
+                            getString(R.string.emergency_cleanup_item_waiting)));
 
             deleteButton.setOnClickListener(
                     view ->
@@ -2146,9 +2144,10 @@ public final class MainActivity extends Activity {
                         item.weightKg);
 
         pendingStatus.setText(
-                countLine
-                        + "\n"
-                        + detail);
+                getString(
+                        R.string.pending_status_lines,
+                        countLine,
+                        detail));
     }
 
     private boolean isRemoteOnlyHandoffPending(
@@ -2550,17 +2549,17 @@ public final class MainActivity extends Activity {
         boolean unused = PowerSettingsHelper.isUnusedAppManagementDisabled(this);
         boolean notifications = PowerSettingsHelper.areNotificationsUsable(this);
         systemRequirementsStatus.setText(
-                getString(battery
-                        ? R.string.permissions_battery_ok
-                        : R.string.permissions_battery_bad)
-                        + "\n"
-                        + getString(unused
-                        ? R.string.permissions_unused_ok
-                        : R.string.permissions_unused_bad)
-                        + "\n"
-                        + getString(notifications
-                        ? R.string.permissions_notifications_ok
-                        : R.string.permissions_notifications_bad));
+                getString(
+                        R.string.reliability_requirements_lines,
+                        getString(battery
+                                ? R.string.permissions_battery_ok
+                                : R.string.permissions_battery_bad),
+                        getString(unused
+                                ? R.string.permissions_unused_ok
+                                : R.string.permissions_unused_bad),
+                        getString(notifications
+                                ? R.string.permissions_notifications_ok
+                                : R.string.permissions_notifications_bad)));
         systemRequirementsStatus.setTextColor(
                 getColor(R.color.ui_text_primary));
     }

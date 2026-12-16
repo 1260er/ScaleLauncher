@@ -511,4 +511,8 @@ Use this action only when the entry is stuck and no longer needed.</string>
     <string name="log_peer_orphan_repair_failed">Peer repair temporarily failed: %1$s</string>
     <string name="help_url" translatable="false">https://github.com/1260er/ScaleLauncher</string>
     <string name="support_url" translatable="false">https://ko-fi.com/1260er</string>
+    <string name="peer_item_info_lines">%1$s\n%2$s</string>
+    <string name="emergency_cleanup_item_lines">%1$s\n%2$s\n%3$s</string>
+    <string name="pending_status_lines">%1$s\n%2$s</string>
+    <string name="reliability_requirements_lines">%1$s\n%2$s\n%3$s</string>
 </resources>
