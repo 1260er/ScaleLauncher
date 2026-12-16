@@ -11,15 +11,15 @@
 
 > **In short:** ScaleLauncher connects to the Xiaomi S400 through authenticated BLE GATT and receives complete measurements. In a household with multiple ScaleLauncher phones, one device at a time acts as the **collector** and holds the scale connection. If the measurement belongs to a user on another phone, it is encrypted and forwarded to that user's **owner phone**, where body values are calculated and stored in openScale and optionally Health Connect.
 
-> **Documentation status: October 2, 2026**
+> **Documentation status: December 16, 2026**
 
 ## Status
 
-**ScaleLauncher 1.7.0** is the current published stable release.
+**ScaleLauncher 3.3.0** is the current source version and is being prepared for stable publication. The most recently published stable version remains **1.7.0** until the new release tag is published.
 
-Version 1.7.0 completed technical review and practical final acceptance on September 30, 2026. The stable release is published as tag `v1.7.0`.
+Version 3.3.0 improves recovery from stale Bluetooth connections, adds passive connection diagnostics, strengthens BLE permission handling and peer transport cleanup, and supports **openScale Provider API 3 and 4**. Provider API 2 remains unsupported.
 
-For 1.7.0, peer visibility and transport recovery have been further hardened. The release also adds the new adaptive and monochrome launcher icon and uses English as the Android default language while retaining the German localization. The openScale integration requires **Provider API 3**.
+The release history is available in [CHANGELOG.en.md](CHANGELOG.en.md) and [CHANGELOG.md](CHANGELOG.md).
 
 The monitoring notification also reflects the current collector and scale reachability status.
 
@@ -37,7 +37,7 @@ It can:
 - recognize users by reference weight and tolerance
 - keep ambiguous or unmatched measurements pending for a human decision
 - calculate body-composition values locally on the owning phone
-- store complete measurements through openScale Provider API 3
+- store complete measurements through openScale Provider API 3 or 4
 - optionally write selected values to Health Connect
 - securely connect multiple ScaleLauncher phones in one household
 - route measurements to the correct owner phone even when another phone is the collector
@@ -77,7 +77,7 @@ The **collector** is simply the phone that currently holds the S400 connection. 
 |---|---|
 | Xiaomi Body Composition Scale S400 | Practically tested with `yunmai.scales.ms104`. |
 | Android 12 or newer | `minSdk 31` |
-| openScale | Provider API 3 required |
+| openScale | Provider API 3 or 4 required |
 | S400 MAC address | Format `AA:BB:CC:DD:EE:FF` |
 | S400 login token | Exactly 24 hexadecimal characters |
 | Bluetooth | Required |
@@ -326,7 +326,7 @@ Check:
 
 - openScale is installed
 - ScaleLauncher has provider access
-- Provider API 3 is available
+- Provider API 3 or 4 is available
 - the destination user exists on that owner phone
 - the local ScaleLauncher user profile is complete
 
@@ -361,6 +361,8 @@ This entry remains as the historical practically tested baseline.
 
 **ScaleLauncher 1.7.0 has completed practical final acceptance.** The accepted app code was tested with `dev-318` at commit `81aa450` on September 30, 2026. The stable tag `v1.7.0` points to release commit `6a1c423`, which changed documentation only. The complete 1.6.0 acceptance remains the regression baseline. See [TESTPLAN.md](TESTPLAN.md).
 
+**3.3.0 verification:** Dev-324 at commit `e00ce5c` passed unit tests, the GitHub build and APK signature checks. A measurement was successfully transferred from the S400 to openScale and Health Connect on December 16, 2026.
+
 ## Building
 
 Requirements:
@@ -392,7 +394,7 @@ The release source build does not require the private ScaleLauncher signing key.
 
 The official GitHub workflow for stable releases requires the private, permanently used release signing data before it can produce a signed APK.
 
-Current Android configuration of the published 1.7.0 release:
+Android configuration of version 3.3.0:
 
 ```text
 minSdk 31
@@ -401,8 +403,8 @@ compileSdk 35
 Java source 17
 Java target 17
 Build-JDK 21
-versionCode 9
-versionName 1.7.0
+versionCode 10
+versionName 3.3.0
 ```
 
 ## License
